@@ -580,7 +580,7 @@ check(place1, "Zoom the minimap out while gathering", "minimapZoomOut",
 section("Routes", place1)
 check(place1, "Draw the route on the world map", "routeWorldMap")
 check(place1, "Join the points with lines", "routeLines")
-check(place1, "Show route points on the minimap", "routeMinimap")
+check(place1, "Show the route on the minimap", "routeMinimap")
 check(place1, "Arrow to the next point in the HUD", "hudArrow")
 stepper(place1, "Next point when within", "reachYards", 10, 80, 5, function(v) return v .. " yd" end)
 

@@ -2,7 +2,7 @@ local _, ns = ...
 local Pl = ns.Planner
 
 -- Draws the active route: dots joined by lines on whatever world map is showing (zone or
--- continent), and nearby points on the minimap. Points are placed from world coordinates with
+-- continent), and nearby points and lines on the minimap. Points are placed from world coordinates with
 -- C_Map.GetMapPosFromWorldPos, so Forever's moved zone maps line up.
 
 local M = {}
@@ -124,19 +124,62 @@ end
 -- ---------------------------------------------------------------------------
 -- Minimap
 -- ---------------------------------------------------------------------------
-local mpins = {}
+-- Points and the lines joining them, drawn on a layer over the minimap. Children of the
+-- minimap aren't clipped to its round mask, so each line is cut to the circle here.
+local mpins, mlines = {}, {}
 local MAX_MINI = 40
+local mini
+
+local function ensureMini()
+	if mini then return mini end
+	mini = CreateFrame("Frame", nil, Minimap)
+	mini:SetAllPoints(Minimap)
+	mini:SetFrameLevel(Minimap:GetFrameLevel() + 5)
+	return mini
+end
 
 local function mpin(i)
 	local t = mpins[i]
 	if t then return t end
-	t = Minimap:CreateTexture(nil, "OVERLAY", nil, 7)
+	t = ensureMini():CreateTexture(nil, "OVERLAY", nil, 7)
 	round(t)
 	mpins[i] = t
 	return t
 end
 
-local function hideMini() for _, t in ipairs(mpins) do t:Hide() end end
+local function mline(i)
+	local l = mlines[i]
+	if l then return l end
+	l = ensureMini():CreateLine(nil, "OVERLAY", nil, 1)
+	mlines[i] = l
+	return l
+end
+
+local function hideMini()
+	for _, t in ipairs(mpins) do t:Hide() end
+	for _, l in ipairs(mlines) do l:Hide() end
+end
+
+-- The part of the segment a-b inside a circle of radius R around 0,0, or nil if none of it is.
+local function clipToCircle(ax, ay, bx, by, R)
+	local dx, dy = bx - ax, by - ay
+	local A = dx * dx + dy * dy
+	local inA = ax * ax + ay * ay <= R * R
+	local inB = bx * bx + by * by <= R * R
+	if inA and inB then return ax, ay, bx, by end
+	if A == 0 then return nil end
+	local B = 2 * (ax * dx + ay * dy)
+	local C = ax * ax + ay * ay - R * R
+	local disc = B * B - 4 * A * C
+	if disc <= 0 then return nil end
+	local sq = math.sqrt(disc)
+	local t1, t2 = (-B - sq) / (2 * A), (-B + sq) / (2 * A)
+	if t1 < 0 then t1 = 0 end
+	if t2 > 1 then t2 = 1 end
+	if t1 >= t2 then return nil end
+	return ax + dx * t1, ay + dy * t1, ax + dx * t2, ay + dy * t2
+end
+M.clipToCircle = clipToCircle
 
 function M.RefreshMini()
 	local c, r = ns.Route.Current()
@@ -144,22 +187,49 @@ function M.RefreshMini()
 	if not c or not ns.db.routeMinimap or not st.wx or not Minimap:IsVisible() then hideMini(); return end
 	local radius = C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()
 	if not radius or radius <= 0 then hideMini(); return end
+	ensureMini()
 	local scale = (Minimap:GetWidth() / 2) / radius
 	local rotate = ns.GetCVar("rotateMinimap") == "1"
 	local f = rotate and GetPlayerFacing and GetPlayerFacing() or 0
 	if not f or ns.IsSecret(f) then f = 0 end
 	local cosf, sinf = math.cos(-f), math.sin(-f)
 	local w = Pl.World(c.key)
-	local n = 0
+	local R = radius * 0.92
+	-- Every point relative to the player, in yards (x = right, y = up on the minimap).
+	local pts = {}
 	for i, p in ipairs(w) do
 		local north, east = p[1] - st.wx, -(p[2] - st.wy)
 		local x, y = east, north
 		if rotate then x, y = east * cosf - north * sinf, east * sinf + north * cosf end
+		pts[i] = { x, y }
+	end
+	-- Lines first, so the points sit on top of them.
+	local nl = 0
+	if ns.db.routeLines and #w > 1 then
+		for i = 1, #w do
+			if nl >= MAX_MINI then break end
+			local a, b = pts[i], pts[i % #w + 1]
+			local x1, y1, x2, y2 = clipToCircle(a[1], a[2], b[1], b[2], R)
+			if x1 then
+				nl = nl + 1
+				local l = mline(nl)
+				l:SetThickness(2)
+				l:SetColorTexture(DOT_COLOR[1], DOT_COLOR[2], DOT_COLOR[3], 0.7)
+				l:SetStartPoint("CENTER", Minimap, x1 * scale, y1 * scale)
+				l:SetEndPoint("CENTER", Minimap, x2 * scale, y2 * scale)
+				l:Show()
+			end
+		end
+	end
+	for i = nl + 1, #mlines do mlines[i]:Hide() end
+	local n = 0
+	for i = 1, #w do
+		local x, y = pts[i][1], pts[i][2]
 		local d = math.sqrt(x * x + y * y)
 		local isCur = i == r.i
-		local inside = d < radius * 0.92
+		local inside = d < R
 		if (inside or isCur) and n < MAX_MINI then
-			if not inside and d > 0 then x, y = x / d * radius * 0.92, y / d * radius * 0.92 end
+			if not inside and d > 0 then x, y = x / d * R, y / d * R end
 			n = n + 1
 			local t = mpin(n)
 			local col = isCur and CUR_COLOR or DOT_COLOR
