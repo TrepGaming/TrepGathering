@@ -1,0 +1,21 @@
+<Bindings>
+	<Binding name="TREPGATHERING_TOGGLEMAIN" header="TREPGATHERING" category="ADDONS">
+		TrepGathering_ToggleMain()
+	</Binding>
+	<Binding name="TREPGATHERING_TOGGLEHUD" category="ADDONS">
+		TrepGathering_ToggleHUD()
+	</Binding>
+	<Binding name="TREPGATHERING_NEXTPOINT" category="ADDONS">
+		TrepGathering_NextPoint()
+	</Binding>
+	<Binding name="CLICK TGFishFishButton:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK TGFishKeyWeapons:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK TGFishKeyLure:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK TGFishKeyFood:LeftButton" category="ADDONS"/>
+	<Binding name="TREPGATHERING_TOGGLECARD" category="ADDONS">
+		TrepGathering_ToggleCard()
+	</Binding>
+	<Binding name="TREPGATHERING_TOGGLEFINDER" category="ADDONS">
+		TrepGathering_ToggleFinder()
+	</Binding>
+</Bindings>

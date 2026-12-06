@@ -1,0 +1,5 @@
+package-as: TrepGathering
+
+ignore:
+  - tools
+  - .gitignore

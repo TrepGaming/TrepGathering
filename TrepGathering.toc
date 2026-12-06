@@ -1,0 +1,37 @@
+## Interface: 16001
+## Title: TrepGathering
+## Notes: Fishing, Herbalism, Mining and Skinning for WoW Forever: where to farm any resource, routes, skill-colored tooltips, tracking and session value.
+## Author: TrepGaming
+## Version: 0.6.0
+## IconTexture: Interface\Icons\Trade_Herbalism
+## Category: Professions
+## SavedVariables: TrepGatheringDB
+## SavedVariablesPerCharacter: TrepGatheringCharDB
+## OptionalDeps: TrepDB, EllesmereUI, Goldwright, Auctionator, TradeSkillMaster, TomTom
+## AddonCompartmentFunc: TrepGathering_OnCompartmentClick
+
+Data_Fallback.lua
+Data.lua
+Core.lua
+Prices.lua
+Professions.lua
+Beasts.lua
+Planner.lua
+Route.lua
+Session.lua
+Tooltip.lua
+Tracking.lua
+UI_Widgets.lua
+Fishing\FishCore.lua
+Fishing\Data_Items.lua
+Fishing\Data_Waters.lua
+Fishing\Items.lua
+Fishing\Sound.lua
+Fishing\Secure.lua
+Fishing\FishSession.lua
+Fishing\UI_Card.lua
+Fishing\UI_BindPrompt.lua
+UI_Map.lua
+UI_HUD.lua
+UI_Main.lua
+Fishing\UI_Finder.lua
