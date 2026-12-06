@@ -430,8 +430,14 @@ local mapBtn = UI.Button(farmPage, "Show on map", 120, 24)
 mapBtn:SetPoint("LEFT", startBtn, "RIGHT", 6, 0)
 local stopBtn = UI.Button(farmPage, "Stop route", 100, 24)
 stopBtn:SetPoint("LEFT", mapBtn, "RIGHT", 6, 0)
-local assumptions = UI.Text(farmPage, "GameFontDisableSmall", "", "LEFT", 420)
-assumptions:SetPoint("TOPLEFT", startBtn, "BOTTOMLEFT", 0, -8)
+-- Footer note across the full page width, under the item list and the buttons, so it stays
+-- inside the window (it used to start under the places list and run past the right border).
+local assumptions = UI.Text(farmPage, "GameFontDisableSmall", "", "LEFT")
+assumptions:SetPoint("TOPLEFT", itemsInset, "BOTTOMLEFT", 2, -6)
+assumptions:SetPoint("RIGHT", farmPage, "RIGHT", -4, 0)
+assumptions:SetJustifyV("TOP")
+assumptions:SetWordWrap(true)
+if assumptions.SetMaxLines then assumptions:SetMaxLines(2) end
 
 local function selectedEntry() return placeList:SelectedItem() end
 
@@ -523,7 +529,7 @@ function farmPage:Refresh()
 	end)
 	refreshPlaces()
 	local speed, mode = Pl.Speed()
-	assumptions:SetText(("Estimates use %s (%.1f yd/s), %d s per gather, %d s per kill. Change them in Settings. Real respawns and other players aren't known, so your own rate replaces the estimate after 20 minutes on a route.")
+	assumptions:SetText(("Estimates use %s (%.1f yd/s), %d s per gather, %d s per kill (change them in Settings). Respawns and other players aren't known, so after 20 minutes on a route your own rate replaces the estimate.")
 		:format(Pl.SPEED_LABELS[mode] or mode, speed, ns.db.gatherSeconds, ns.db.killSeconds))
 	stopBtn:SetEnabled(ns.Route.IsActive())
 end
