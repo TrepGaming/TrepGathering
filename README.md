@@ -1,29 +1,80 @@
 # TrepGathering
 
-Fishing, Herbalism, Mining and Skinning companion for **WoW Forever** (Interface 16001). Fishing is built in (one-key fishing, lures, food, session and lifetime catches, where to fish); it switches itself off if the standalone TrepAngler addon is loaded.
+**Fishing, Herbalism, Mining and Skinning companion for WoW Forever.** Find where to farm any resource, follow a route to it, see at a glance which nodes you can gather, and track what each session is worth. Fishing is built in.
 
-Install **TrepDB** alongside it for the farming places.
+> **Install TrepDB alongside it** for the farming places. Without TrepDB, TrepGathering still loads: fishing, the HUD, sessions and skill tooltips all work, and Find a resource tells you TrepDB is missing.
 
-- **Find a resource**: pick any herb, ore, leather or hide and see where to farm it, ranked by estimated amount per hour, with alternate zones and sub-areas. Start a route with one click.
-- **Routes**: numbered points and lines on the world map, nearby points on the minimap, and a HUD arrow with the distance to the next point. It moves to the next point automatically when you get close. TomTom is used too if it's installed.
-- **Skill tooltips**: herb and ore nodes and beast corpses show the profession in its difficulty color (red, orange, yellow, green, grey), your skill, and the skill the node or beast needs.
-- **HUD**: start or end a session by hand (it also starts on your first gather), totals for each profession you know, value and gold per hour, and a scrollable log of every gather with its value.
-- **Tracking**: turns Find Herbs or Find Minerals on automatically (pick one; the whole feature can be switched off).
-- **Sessions**: gathers, value (Goldwright, TSM, Auctionator or vendor) and gold per hour, plus a lifetime total. Your own rate on a route replaces the estimate after 20 minutes.
+## Features
 
-Commands: `/tg` (window), `/tg find <item>`, `/tg hud`, `/tg next`, `/tg stop`, `/tg end`, `/tg config`, `/tg fish` (card), `/tg fish find`, `/tg fish key`.
+### Find a resource
+Pick any herb, ore, leather or hide and see where to farm it, ranked by estimated amount per hour, with alternate zones and sub-areas. Start a route with one click.
+
+### Routes
+- Numbered points and lines on the world map, and nearby points on the minimap.
+- A HUD arrow with the distance to the next point. It moves on to the next point automatically when you get close.
+- TomTom waypoints too, if TomTom is installed.
+
+### Skill tooltips
+Herb and ore nodes and beast corpses show the profession in its difficulty color (red, orange, yellow, green, grey), your skill, and the skill the node or beast needs.
+
+### HUD and sessions
+- Start or end a session by hand, or let it start on your first gather.
+- Totals for each profession you know, the session's value and gold per hour, plus a lifetime total.
+- A scrollable log of every gather with its value.
+- Prices come from Goldwright, TradeSkillMaster or Auctionator, whichever you have, otherwise the vendor price.
+- After 20 minutes on a route, your own rate replaces the estimate.
+
+### Tracking
+Turns Find Herbs or Find Minerals on automatically. Pick one, or switch the feature off.
+
+### Fishing
+- One-key fishing, plus keys for lures, food and switching back to your weapons.
+- A loud splash alert so you don't miss a bite.
+- Fishing sessions, session and lifetime catches, your own spots, and where to fish.
+- All inside the TrepGathering window.
+- If the standalone TrepAngler addon is enabled, the fishing module switches itself off so the two don't clash.
+
+### Settings
+Gathering, Fishing and General tabs.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/tg` | Open or close the window |
+| `/tg find <item>` | Find where to farm an item |
+| `/tg hud` | Show or hide the HUD |
+| `/tg next` | Skip to the next route point |
+| `/tg stop` | Stop the route |
+| `/tg end` | End the gathering session |
+| `/tg config` | Open settings |
+| `/tg fish` | Open or close the fishing card |
+| `/tg fish find` | Where to fish |
+| `/tg fish key` | Set your fishing key |
+| `/tg fish loud` | Turn the loud splash alert on or off |
+| `/tg fish end` | End the fishing session |
+| `/tg fish config` | Fishing settings |
+
+`/trepgathering` works in place of `/tg`. Key bindings for the window, HUD, next point and the fishing keys are under **Key Bindings → AddOns**.
 
 ## How the estimate works
-Nodes: `nodes/hr = 3600 × nodes up at once / (max(loop time, respawn) + gather time × nodes up)`, then × the average items per node.
-Skinning: `skins/hr = min(3600 / (kill time + walk per beast), beasts × 3600 / respawn)`, then × that beast's items per skin (the Forever count, else CMaNGOS).
-Real respawn timers and competition from other players aren't published anywhere, so treat the numbers as a ranking, not a promise.
+- **Nodes:** nodes per hour = 3600 × nodes up at once ÷ (the longer of loop time and respawn time + gather time × nodes up), then × the average items per node.
+- **Skinning:** skins per hour = the smaller of 3600 ÷ (kill time + walk time per beast) and beasts × 3600 ÷ respawn time, then × that beast's items per skin (the Forever count, else CMaNGOS).
 
-## Data and credits (see NOTICE)
-Farming places come from the **TrepDB** addon (optional dependency; install it alongside). Without it, TrepGathering
-still loads: fishing, the HUD, sessions and skill tooltips work, and Find a resource says TrepDB is missing. TrepDB's
-README lists its sources: **Data from ForeverDB.net (https://foreverdb.net)**, Polestar (GPL-3.0), Drop Tables contributors
-(https://github.com/valcheffnet/DropTables, CC BY-SA 4.0) via forever-db (GPL-3.0), and CMaNGOS classic-db (GPL-3.0).
-`Data_Fallback.lua` keeps a copy of TrepDB's skill thresholds and zone names. Fishing zone data is Polestar's
-fishing-waters (GPL-3.0). Skill thresholds: warcraft.wiki.gg Forever herbalism and mining pages (CC BY-SA 4.0).
+Real respawn timers and competition from other players aren't published anywhere, so treat the numbers as a ranking, not a promise. You can change the travel speed, gather time and kill time in Settings.
 
-License: GPL-3.0. World of Warcraft is a trademark of Blizzard Entertainment.
+## Optional addons
+- **TrepDB**: farming places (strongly recommended).
+- **TomTom**: route waypoints.
+- **Goldwright**, **TradeSkillMaster** or **Auctionator**: item prices.
+
+## Data and credits
+- Farming places come from the **TrepDB** addon, which lists its own sources: Data from ForeverDB.net (https://foreverdb.net), Polestar (GPL-3.0), Drop Tables contributors (https://github.com/valcheffnet/DropTables, CC BY-SA 4.0) via forever-db (GPL-3.0), and CMaNGOS classic-db (GPL-3.0).
+- A copy of TrepDB's skill thresholds and zone names is built in as a fallback.
+- Fishing zone data: Polestar fishing-waters (GPL-3.0).
+- Herbalism and mining skill thresholds: warcraft.wiki.gg Forever herbalism and mining pages (CC BY-SA 4.0).
+
+## License
+GPL-3.0. Source code: https://github.com/TrepGaming/TrepGathering
+
+World of Warcraft is a trademark of Blizzard Entertainment, Inc. TrepGathering is not affiliated with or endorsed by Blizzard Entertainment, ForeverDB.net or the other projects above.
