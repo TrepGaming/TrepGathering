@@ -7,7 +7,7 @@
 ## Features
 
 ### Profession cards
-Your Herbalism, Mining, Skinning and Fishing skill sit along the top of the window as cards with a progress bar.
+Your Herbalism, Mining, Skinning and Fishing skill sit along the top of the window as cards with a progress bar. Hover a card to see what your next rank needs and the nearest trainers for your faction, with zone and coordinates. Click it for an arrow to the nearest one.
 
 ### Find a resource
 Pick any herb, ore, leather or hide and see where to farm it, ranked by estimated amount per hour, with alternate zones and sub-areas. Start a route with one click.
@@ -17,14 +17,14 @@ A **skill** column shows the skill range for each item and place, from the skill
 ### Routes
 - Numbered points and lines on the world map, and nearby points on the minimap.
 - A HUD arrow with the distance to the next point. It moves on to the next point automatically when you get close.
-- TomTom waypoints too, if TomTom is installed.
+- A popup arrow to the next point appears when a route starts. If TomTom is loaded, TomTom's own arrow is used instead (you can pick TrepGathering's arrow or none in Settings).
 
 ### Skill tooltips
 Herb and ore nodes and beast corpses show the profession in its difficulty color, your skill, and the four skill steps as colored numbers, for example `210 | 235 | 275 | 310`. The first number is red until you can gather it, then orange; the others are yellow, green and grey.
 
 ### HUD and sessions
 - Start or end a session by hand, or let it start on your first gather (you can turn that off in Settings).
-- A **floating gathering button**: left-click shows or hides the gathering HUD, right-click starts or ends a session. It glows while a session runs.
+- A **floating gathering button** (just right of the middle of your screen to start with): left-click shows or hides the gathering HUD, right-click starts or ends a session. It glows while a session runs. With TrepArmory 0.2.0 or newer it can sit on the Armory Bar instead.
 - Lock the gathering HUD, the Fishing HUD and the floating button in place, from their title bars or in Settings. You can also stop the HUD popping up by itself.
 - Totals for each profession you know, the session's value and gold per hour, plus a lifetime total.
 - A scrollable log of every gather with its value.
@@ -38,7 +38,7 @@ Turns Find Herbs or Find Minerals on automatically. Pick one, or switch the feat
 ### Fishing
 - One-key fishing, plus keys for lures, food and switching back to your weapons.
 - A loud splash alert so you don't miss a bite.
-- A Fishing HUD with your fishing buttons and session, opened from the bottom of the TrepGathering window.
+- A Fishing HUD with your fishing buttons and session. It shows while a fishing pole is equipped and hides when you put your weapons back on (the session carries on until its idle timeout). Open it by hand from the bottom of the TrepGathering window and it stays until you close it.
 - Fishing sessions, session and lifetime catches, your own spots, and where to fish (under the guide, next to Find a resource).
 - If the standalone TrepAngler addon is enabled, the fishing module switches itself off so the two don't clash.
 
@@ -73,7 +73,8 @@ Real respawn timers and competition from other players aren't published anywhere
 
 ## Optional addons
 - **TrepDB**: farming places (strongly recommended).
-- **TomTom**: route waypoints.
+- **TomTom**: its arrow guides you along routes.
+- **TrepArmory** (0.2.0 or newer): the gathering button can sit on its Armory Bar.
 - **Goldwright**, **TradeSkillMaster** or **Auctionator**: item prices.
 
 ## Data and credits
@@ -81,6 +82,7 @@ Real respawn timers and competition from other players aren't published anywhere
 - A copy of TrepDB's skill thresholds and zone names is built in as a fallback.
 - Fishing zone data: Polestar fishing-waters (GPL-3.0).
 - Herbalism and mining skill thresholds: warcraft.wiki.gg Forever herbalism and mining pages (CC BY-SA 4.0).
+- Trainer locations: Warcraft Tavern's WoW Forever profession trainer guide (facts only).
 
 ## License
 GPL-3.0. Source code: https://github.com/TrepGaming/TrepGathering

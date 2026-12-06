@@ -82,15 +82,44 @@ local function profCard(i)
 	local bg = c.bar:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetColorTexture(0, 0, 0, 0.6)
+	c:EnableMouse(true)
 	c:SetScript("OnEnter", function(self)
-		if not self.info then return end
+		local info = self.info
+		if not info then return end
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-		GameTooltip:SetText(self.info.label, 1, 0.82, 0)
-		GameTooltip:AddLine(("Skill %d of %d"):format(self.info.rank, self.info.max), 1, 1, 1)
-		if (self.info.bonus or 0) > 0 then GameTooltip:AddLine(("+%d from gear: %d in use"):format(self.info.bonus, self.info.rank + self.info.bonus), 0.4, 1, 0.4) end
+		GameTooltip:SetText(info.label, 1, 0.82, 0)
+		GameTooltip:AddLine(("Skill %d of %d"):format(info.rank, info.max), 1, 1, 1)
+		if (info.bonus or 0) > 0 then GameTooltip:AddLine(("+%d from gear: %d in use"):format(info.bonus, info.rank + info.bonus), 0.4, 1, 0.4) end
+		local nxt = ns.Trainers and ns.Trainers.Next(info.key, info.max)
+		self.guideTo = nil
+		if nxt then
+			GameTooltip:AddLine(" ")
+			GameTooltip:AddLine(("Next: %s (up to %d)"):format(nxt.rank, nxt.cap), 1, 0.82, 0)
+			if nxt.skill then
+				local okSkill = info.rank >= nxt.skill
+				local lvl = UnitLevel("player") or 1
+				local okLevel = lvl >= nxt.level
+				GameTooltip:AddLine(("Needs skill %s%d|r and level %s%d|r"):format(okSkill and C.good or C.warn, nxt.skill,
+					okLevel and C.good or C.warn, nxt.level), 1, 1, 1)
+			end
+			if nxt.how then GameTooltip:AddLine(nxt.how, 1, 1, 1, true) end
+			for i, e in ipairs(nxt.trainers) do
+				local t = e.t
+				local line = ns.Trainers.Describe(t)
+				if e.d and e.d < math.huge then line = line .. (" %s(%d yd)|r"):format(C.muted, e.d) end
+				GameTooltip:AddLine(line, i == 1 and 0.4 or 0.85, i == 1 and 1 or 0.85, i == 1 and 0.4 or 0.85, true)
+			end
+			self.guideTo = nxt.trainers[1] and nxt.trainers[1].t
+			if self.guideTo then GameTooltip:AddLine("Click: arrow to " .. self.guideTo[1], 0.6, 0.6, 0.6) end
+		elseif info.max >= 300 then
+			GameTooltip:AddLine("Fully trained.", 0.6, 0.6, 0.6)
+		end
 		GameTooltip:Show()
 	end)
 	c:SetScript("OnLeave", GameTooltip_Hide)
+	c:SetScript("OnMouseUp", function(self)
+		if self.guideTo then ns.Trainers.Guide(self.guideTo) end
+	end)
 	profCards[i] = c
 	return c
 end
@@ -100,10 +129,10 @@ local function refreshProfCards()
 	local list = {}
 	for _, key in ipairs({ "h", "m", "s" }) do
 		local _, s = P.Skill(key)
-		if s then list[#list + 1] = { label = P.LABELS[key], icon = P.ICONS[key], rank = s.rank, max = s.max, bonus = s.mod } end
+		if s then list[#list + 1] = { key = key, label = P.LABELS[key], icon = P.ICONS[key], rank = s.rank, max = s.max, bonus = s.mod } end
 	end
 	local fish = ns.Items and ns.Items.GetFishing and ns.Items.GetFishing()
-	if fish then list[#list + 1] = { label = "Fishing", icon = FISH_ICON, rank = fish.level, max = fish.max, bonus = fish.modifier } end
+	if fish then list[#list + 1] = { key = "f", label = "Fishing", icon = FISH_ICON, rank = fish.level, max = fish.max, bonus = fish.modifier } end
 	noProf:SetShown(#list == 0)
 	local gap = 8
 	local w = (cardStrip:GetWidth() - gap * (math.max(#list, 1) - 1)) / math.max(#list, 1)
@@ -764,6 +793,8 @@ check(place1, "Join the points with lines", "routeLines")
 check(place1, "Show the route on the minimap", "routeMinimap")
 check(place1, "Arrow to the next point in the HUD", "hudArrow")
 stepper(place1, "Next point when within", "reachYards", 10, 80, 5, function(v) return v .. " yd" end)
+radioGroup(place1, "arrowMode", { { "auto", "Popup arrow: TomTom if it's loaded" }, { "trep", "Popup arrow: TrepGathering's own" }, { "off", "No popup arrow" } })
+check(place1, "Lock the popup arrow", "arrowLocked")
 
 section("Estimates", place2)
 radioGroup(place2, "speedMode", { { "auto", "Speed: auto (by level)" }, { "foot", "On foot" }, { "mount60", "Mount 60%" }, { "mount100", "Mount 100%" } })
@@ -779,12 +810,33 @@ check(place2, "Lock the gathering HUD", "hudLocked")
 check(place2, "Show the floating gathering button", "buttonShow",
 	"Left-click: show or hide the gathering HUD. Right-click: start or end a session.")
 check(place2, "Lock the floating button", "buttonLocked")
+do
+	local c = UI.Check(gTab, "Put the button on the TrepArmory bar", "buttonOnArmory", nil, nil, COL_W - 30)
+	c:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText("TrepArmory bar", 1, 1, 1)
+		if ns.FloatButton and ns.FloatButton.ArmoryAPI() then
+			GameTooltip:AddLine("Shows the gathering button on TrepArmory's Armory Bar instead of floating on its own.", nil, nil, nil, true)
+		else
+			GameTooltip:AddLine("Needs TrepArmory 0.2.0 or newer, loaded and enabled.", 1, 0.5, 0.25, true)
+		end
+		GameTooltip:Show()
+	end)
+	c:SetScript("OnLeave", GameTooltip_Hide)
+	place2(c, 26)
+	gTab.armoryCheck = c
+end
 
 function gTab:Refresh()
 	for _, r in ipairs(radios) do r:SetChecked(ns.db[r.key] == r.value) end
 	if self.trackDropdown then
 		self.trackDropdown:Refresh()
 		self.trackDropdown:SetEnabled(ns.db.trackAuto)
+	end
+	if self.armoryCheck then
+		local ok = ns.FloatButton and ns.FloatButton.ArmoryAPI() ~= nil
+		self.armoryCheck:SetEnabled(ok and true or false)
+		self.armoryCheck:SetAlpha(ok and 1 or 0.5)
 	end
 end
 ns:Listen("SETTINGS_CHANGED", function() if gTab:IsVisible() then gTab:Refresh() end end)
@@ -834,6 +886,8 @@ do
 	resetPos:SetScript("OnClick", function()
 		ns.char.mainPos, ns.char.hudPos, ns.char.cardPos = nil, nil, nil
 		if ns.FloatButton then ns.FloatButton.ResetPosition() end
+		ns.char.arrowPos = nil
+		if ns.Arrow and ns.Arrow.frame:IsShown() then UI.RestorePosition(ns.Arrow.frame, "arrowPos", { "CENTER", UIParent, "CENTER", 0, 180 }) end
 		UI.RestorePosition(f, "mainPos", { "CENTER", UIParent, "CENTER", 0, 0 })
 		if ns.HUD then UI.RestorePosition(ns.HUD.frame, "hudPos", { "TOP", UIParent, "TOP", 0, -140 }) end
 		if ns.Card and ns.Card.frame then

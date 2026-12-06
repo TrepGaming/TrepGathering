@@ -36,7 +36,7 @@ end
 local function updateTomTom()
 	if not (TomTom and TomTom.AddWaypoint) then return end
 	if tomtomUID and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, tomtomUID); tomtomUID = nil end
-	if ns.db.tomtom == false then return end
+	if not (ns.Arrow and ns.Arrow.UseTomTom()) then return end
 	local c, r = R.Current()
 	if not c then return end
 	local w = Pl.World(c.key)
@@ -46,10 +46,11 @@ local function updateTomTom()
 	local map, pos = C_Map.GetMapPosFromWorldPos(w.c, Pl.vec(p[1], p[2]))
 	local x, y = Pl.xyOf(pos)
 	if not map or not x then return end
-	local ok, uid = pcall(TomTom.AddWaypoint, TomTom, map, x, y,
-		{ title = ("TrepGathering %d/%d"):format(r.i, #w), persistent = false, minimap = false, world = false })
-	if ok then tomtomUID = uid end
+	-- TomTom's crazy arrow points at it (Settings: arrow "TomTom if it's loaded").
+	tomtomUID = ns.Arrow.TomTomWaypoint(map, x, y, ("TrepGathering %d/%d"):format(r.i, #w), ns.db.reachYards)
 end
+R.UpdateTomTom = updateTomTom
+ns:Listen("SETTINGS_CHANGED", function() if R.IsActive() then updateTomTom() end end)
 
 function R.Start(key)
 	local c = Pl.Get(key)

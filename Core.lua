@@ -21,6 +21,8 @@ local DEFAULTS = {
 	routeMinimap = true,
 	routeLines = true,
 	hudArrow = true,
+	arrowMode = "auto",      -- popup arrow: auto (TomTom if loaded, else ours) | trep | off
+	arrowLocked = false,
 	reachYards = 30,
 	-- Planner
 	speedMode = "auto", -- auto | foot | mount60 | mount100
@@ -34,6 +36,7 @@ local DEFAULTS = {
 	hudLocked = false,
 	buttonShow = true,       -- the floating gathering button
 	buttonLocked = false,
+	buttonOnArmory = false,  -- put the gathering button on TrepArmory's bar instead of floating
 	priceSource = "auto", -- auto | goldwright | auctionator | tsm | vendor
 	tsmPriceString = "first(dbminbuyout, dbmarket)",
 	hudShow = "auto", -- auto (route or session) | always | never
@@ -47,6 +50,7 @@ local CHAR_DEFAULTS = {
 	mainPos = nil,
 	hudPos = nil,
 	buttonPos = nil,
+	arrowPos = nil,
 	lastItem = nil,
 }
 

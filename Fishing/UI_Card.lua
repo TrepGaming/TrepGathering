@@ -33,7 +33,7 @@ title:SetPoint("LEFT", headerIcon, "RIGHT", 8, 0)
 
 local close = UI.Close(CreateFrame("Button", nil, card, "UIPanelCloseButton"))
 close:SetPoint("TOPRIGHT", -4, -4)
-close:SetScript("OnClick", function() Card.Hide() end)
+close:SetScript("OnClick", function() Card.manual = false; Card.Hide() end)
 
 local function headerButton(texture, tip, onClick)
 	local b = CreateFrame("Button", nil, card)
@@ -472,8 +472,12 @@ function Card.Hide()
 	ns:OutOfCombat("cardshow", function() card:Hide() end)
 end
 
+-- Opened by hand (button, /tg fish, key binding): stays open until closed by hand. Opened because
+-- a pole was equipped: closes again when the pole comes off. The fishing session itself keeps
+-- running in the background until its idle timeout (Settings).
+Card.manual = false
 function Card.Toggle()
-	if card:IsShown() then Card.Hide() else Card.Show() end
+	if card:IsShown() then Card.manual = false; Card.Hide() else Card.manual = true; Card.Show() end
 end
 
 local elapsed = 0
@@ -490,7 +494,12 @@ ns:Listen("TOGGLE_CARD", Card.Toggle)
 ns:Listen("POLE_EQUIPPED", function()
 	if ns.db.showCardOnEquip then Card.Show() end
 end)
-ns:Listen("FISH_SESSION_ENDED", Card.Hide)
+ns:Listen("POLE_UNEQUIPPED", function()
+	if not Card.manual then Card.Hide() end
+end)
+ns:Listen("FISH_SESSION_ENDED", function()
+	if not Card.manual and not ns.Items.IsPoleEquipped() then Card.Hide() end
+end)
 ns:Listen("FISH_SESSION_UPDATED", Card.RefreshSession)
 for _, msg in ipairs({ "BAGS_SCANNED", "GEAR_CHANGED", "SKILL_CHANGED", "SETTINGS_CHANGED" }) do
 	ns:Listen(msg, function() C_Timer.After(0.1, Card.Refresh) end)

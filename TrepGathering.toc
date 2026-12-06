@@ -8,7 +8,7 @@
 ## Category: Professions
 ## SavedVariables: TrepGatheringDB
 ## SavedVariablesPerCharacter: TrepGatheringCharDB
-## OptionalDeps: TrepDB, EllesmereUI, Goldwright, Auctionator, TradeSkillMaster, TomTom
+## OptionalDeps: TrepDB, EllesmereUI, Goldwright, Auctionator, TradeSkillMaster, TomTom, TrepArmory
 ## AddonCompartmentFunc: TrepGathering_OnCompartmentClick
 
 Data_Fallback.lua
@@ -19,6 +19,7 @@ Professions.lua
 Beasts.lua
 Planner.lua
 Route.lua
+Trainers.lua
 Session.lua
 Tooltip.lua
 Tracking.lua
@@ -35,5 +36,6 @@ Fishing\UI_BindPrompt.lua
 UI_Map.lua
 UI_HUD.lua
 UI_Button.lua
+UI_Arrow.lua
 UI_Main.lua
 Fishing\UI_Finder.lua
