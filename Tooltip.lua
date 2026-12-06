@@ -2,7 +2,7 @@ local _, ns = ...
 local P = ns.Prof
 
 -- Adds the gathering lines to herb and ore node tooltips and to beast corpses:
---   Herbalism            (colored by difficulty)
+--   Herbalism            (living beasts only, as "Skinning"; colored by difficulty)
 --   Your skill: 182
 --   175 | 200 | 225 | 275   (each number in its difficulty color; the first is red until you can gather)
 -- Checked in game: a node's tooltip name and a mouseover corpse's level, dead state and creature
@@ -13,11 +13,16 @@ ns.Tooltip = T
 
 local BEAST_TYPE_ID = 1
 
-local function addLines(tt, key, thresholds)
+-- showName: the game already shows the profession name on nodes ("Herbalism", "Mining",
+-- colored by difficulty) and "Skinnable" on corpses, so the name line is only added for
+-- living beasts, where the game shows nothing.
+local function addLines(tt, key, thresholds, showName)
 	local skill = P.Skill(key)
-	local colorName = skill and P.ColorName(skill, thresholds) or (thresholds and "red" or "none")
-	local c = P.COLORS[colorName]
-	tt:AddLine(P.LABELS[key], c[1], c[2], c[3])
+	if showName then
+		local colorName = skill and P.ColorName(skill, thresholds) or (thresholds and "red" or "none")
+		local c = P.COLORS[colorName]
+		tt:AddLine(P.LABELS[key], c[1], c[2], c[3])
+	end
 	if skill then
 		tt:AddLine(("Your skill: %d"):format(skill), 1, 1, 1)
 	else
@@ -46,7 +51,7 @@ function T.OnObject(tt, data)
 	if not name then return end
 	local thresholds, prof = P.NodeThresholds(name)
 	if not prof then return end
-	addLines(tt, prof, thresholds)
+	addLines(tt, prof, thresholds, false)
 	tt:Show()
 end
 
@@ -62,7 +67,7 @@ function T.OnUnit(tt)
 	if ns.IsSecret(typeID) or typeID ~= BEAST_TYPE_ID then return end
 	local level = UnitLevel(unit)
 	if ns.IsSecret(level) or not level or level < 1 then return end
-	addLines(tt, P.SKIN, P.SkinThresholds(level))
+	addLines(tt, P.SKIN, P.SkinThresholds(level), not dead)
 	tt:Show()
 end
 
