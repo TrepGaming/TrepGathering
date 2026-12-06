@@ -30,6 +30,10 @@ local DEFAULTS = {
 	finderFaction = "mine",
 	-- Sessions and prices
 	autoEndMinutes = 5,
+	sessionAutoStart = true, -- start a session on your first gather
+	hudLocked = false,
+	buttonShow = true,       -- the floating gathering button
+	buttonLocked = false,
 	priceSource = "auto", -- auto | goldwright | auctionator | tsm | vendor
 	tsmPriceString = "first(dbminbuyout, dbmarket)",
 	hudShow = "auto", -- auto (route or session) | always | never
@@ -42,6 +46,7 @@ local CHAR_DEFAULTS = {
 	route = nil,     -- { id = routeKey, i = waypoint index }
 	mainPos = nil,
 	hudPos = nil,
+	buttonPos = nil,
 	lastItem = nil,
 }
 
@@ -247,6 +252,24 @@ ns:On("ADDON_LOADED", function(_, name)
 	TrepGatheringDB.routeLog = TrepGatheringDB.routeLog or {} -- [routeKey] = { seconds, nodes, items = { [itemID] = n } }
 	TrepGatheringDB.lifetime = TrepGatheringDB.lifetime or { gathers = 0, value = 0, seconds = 0, items = {} }
 	TrepGatheringDB.history = TrepGatheringDB.history or {}
+	if not TrepGatheringDB.spots then
+		-- Your spots: [mapID .. ":" .. sub-area] = { map, sub, sessions, gathers, value, seconds, last }.
+		-- The first time, it is seeded from the sessions you already have.
+		local spots = {}
+		for _, h in ipairs(TrepGatheringDB.history) do
+			if h.map then
+				local key = h.map .. ":"
+				local e = spots[key] or { map = h.map, sub = "", sessions = 0, gathers = 0, value = 0, seconds = 0, last = 0 }
+				e.sessions = e.sessions + 1
+				e.gathers = e.gathers + (h.gathers or 0)
+				e.value = e.value + (h.value or 0)
+				e.seconds = e.seconds + (h.seconds or 0)
+				e.last = math.max(e.last, h.start or 0)
+				spots[key] = e
+			end
+		end
+		TrepGatheringDB.spots = spots
+	end
 	ns.db = TrepGatheringDB
 	ns.char = TrepGatheringCharDB
 	ns:Fire("DB_READY")
@@ -297,7 +320,7 @@ SlashCmdList.TREPGATHERING = function(msg)
 			ns:Print("Loud fishing " .. (ns.db.loud and "on" or "off"))
 			ns:Fire("SETTINGS_CHANGED")
 		elseif sub == "config" then ns:Fire("OPEN_FINDER", "settings")
-		else ns:Print("/tg fish (card), /tg fish find, /tg fish key, /tg fish loud, /tg fish end, /tg fish config") end
+		else ns:Print("/tg fish (Fishing HUD), /tg fish find, /tg fish key, /tg fish loud, /tg fish end, /tg fish config") end
 	elseif cmd == "debug" then
 		ns.db.debug = not ns.db.debug
 		ns:Print("Debug " .. (ns.db.debug and "on" or "off"))

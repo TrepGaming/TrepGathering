@@ -61,6 +61,19 @@ function B.Items()
 	return out
 end
 
+-- Level of the lowest beast that drops this skin (for the skill column), or nil.
+function B.LowestLevel(itemID)
+	if not byItem then buildIndex() end
+	local db = B.Load()
+	local low
+	for npc, per in pairs(byItem[itemID] or {}) do
+		local info = db and db.npc and db.npc[npc]
+		local lv = info and (info[4] or info[3])
+		if lv and per >= 0.01 and (not low or lv < low) then low = lv end
+	end
+	return low
+end
+
 function B.Source(npc, itemID)
 	if not sourceOf then buildIndex() end
 	return sourceOf[npc .. ":" .. itemID]

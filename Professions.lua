@@ -72,6 +72,26 @@ function P.ColorName(skill, t)
 	return "grey"
 end
 
+-- "210 | 235 | 275 | 310", each number in the color it starts: the first is red while your skill is
+-- below it and orange once you can gather.
+function P.ThresholdText(t, skill)
+	if not t then return nil end
+	local first = (not skill or skill < t[1]) and P.COLORS.red[4] or P.COLORS.orange[4]
+	if t[1] == t[4] then return first .. t[1] .. "|r" end
+	local sep = " " .. P.COLORS.grey[4] .. "||" .. "|r "
+	return first .. t[1] .. "|r" .. sep .. P.COLORS.yellow[4] .. t[2] .. "|r" .. sep ..
+		P.COLORS.green[4] .. t[3] .. "|r" .. sep .. P.COLORS.grey[4] .. t[4] .. "|r"
+end
+
+-- "100-200": from the skill you can start gathering to the skill it turns grey, colored by
+-- how it is for you now.
+function P.RangeText(t, skill)
+	if not t then return "" end
+	local c = P.COLORS[skill and P.ColorName(skill, t) or "red"][4]
+	if t[1] == t[4] then return c .. t[1] .. "|r" end
+	return ("%s%d-%d|r"):format(c, t[1], t[4])
+end
+
 -- Skinning: required skill from the beast's level (warcraft.wiki.gg and Polestar agree).
 -- Colors assume the Classic offsets +25/+50/+100; not documented for Forever.
 function P.SkinThresholds(level)

@@ -16,7 +16,7 @@ card:SetFrameStrata("MEDIUM")
 card:SetToplevel(true)
 card:Hide()
 UI.Window(card)
-UI.Movable(card, "cardPos")
+UI.Movable(card, "cardPos", "cardLocked")
 Card.frame = card
 
 -- ---------------------------------------------------------------------------
@@ -28,7 +28,7 @@ headerIcon:SetPoint("TOPLEFT", 12, -10)
 headerIcon:SetTexture("Interface\\Icons\\Trade_Fishing")
 headerIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
-local title = UI.Text(card, "GameFontNormalLarge", C.accent .. "Fishing|r", "LEFT")
+local title = UI.Text(card, "GameFontNormalLarge", C.accent .. "Fishing HUD|r", "LEFT")
 title:SetPoint("LEFT", headerIcon, "RIGHT", 8, 0)
 
 local close = UI.Close(CreateFrame("Button", nil, card, "UIPanelCloseButton"))
@@ -51,11 +51,12 @@ local function headerButton(texture, tip, onClick)
 end
 
 local settingsBtn = headerButton("Interface\\Icons\\Trade_Engineering", "Settings", function() ns:Fire("OPEN_FINDER", "settings") end)
+local lockBtn = UI.LockButton(card, "cardLocked", "Fishing HUD")
 
 -- Header placement per skin. EllesmereUI draws a 25px dark title bar, so the title and the
 -- header buttons sit inside it; the WoW Forever skin has a taller stone header.
 local function layoutHeader()
-	headerIcon:ClearAllPoints(); title:ClearAllPoints(); close:ClearAllPoints(); settingsBtn:ClearAllPoints()
+	headerIcon:ClearAllPoints(); title:ClearAllPoints(); close:ClearAllPoints(); settingsBtn:ClearAllPoints(); lockBtn:ClearAllPoints()
 	if UI.SkinName() == "eui" then
 		headerIcon:Hide()
 		title:SetFontObject("GameFontNormal")
@@ -64,6 +65,8 @@ local function layoutHeader()
 		close:SetPoint("TOPRIGHT", -2, -2)
 		settingsBtn:SetSize(17, 17)
 		settingsBtn:SetPoint("RIGHT", close, "LEFT", -4, 0)
+		lockBtn:SetSize(16, 16)
+		lockBtn:SetPoint("RIGHT", settingsBtn, "LEFT", -4, 0)
 	else
 		headerIcon:Show()
 		headerIcon:SetPoint("TOPLEFT", 12, -10)
@@ -73,6 +76,8 @@ local function layoutHeader()
 		close:SetPoint("TOPRIGHT", -4, -4)
 		settingsBtn:SetSize(22, 22)
 		settingsBtn:SetPoint("RIGHT", close, "LEFT", -4, 0)
+		lockBtn:SetSize(20, 20)
+		lockBtn:SetPoint("RIGHT", settingsBtn, "LEFT", -4, 0)
 	end
 end
 layoutHeader()

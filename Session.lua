@@ -1,6 +1,7 @@
 local _, ns = ...
 
--- Gathering sessions: start on your first herb, ore or skin; end after a few idle minutes
+-- Gathering sessions: start on your first herb, ore or skin (Settings can turn that off, so they only
+-- start from the HUD or the floating button); end after a few idle minutes
 -- (Settings) or with /tg end. A gather is a loot window that opens within a few seconds of
 -- a Herb Gathering, Mining or Skinning cast.
 
@@ -36,8 +37,10 @@ function Session.IsActive() return Session.Get() ~= nil end
 
 function Session.Start(manual)
 	if Session.IsActive() then return Session.Get() end
+	local sub = GetSubZoneText and GetSubZoneText() or ""
+	if ns.IsSecret(sub) then sub = "" end
 	ns.char.session = { start = time(), last = time(), gathers = 0, byProf = {}, profItems = {}, items = {}, recent = {},
-		maps = {}, manual = manual or nil }
+		maps = {}, manual = manual or nil, startMap = ns.CurrentZone(), startSub = sub or "" }
 	ns:Fire("SESSION_STARTED")
 	ns:Fire("SESSION_UPDATED")
 	return ns.char.session
@@ -75,8 +78,19 @@ function Session.End(reason)
 		life.value = life.value + value
 		life.seconds = life.seconds + elapsed
 		for itemID, count in pairs(s.items) do life.items[itemID] = (life.items[itemID] or 0) + count end
+		local map = s.startMap or next(s.maps)
 		table.insert(ns.db.history, 1, { start = s.start, seconds = elapsed, gathers = s.gathers, value = value,
-			char = UnitName("player"), map = next(s.maps), byProf = s.byProf })
+			char = UnitName("player"), map = map, sub = s.startSub, byProf = s.byProf })
+		if map then
+			local key = map .. ":" .. (s.startSub or "")
+			local e = ns.db.spots[key] or { map = map, sub = s.startSub or "", sessions = 0, gathers = 0, value = 0, seconds = 0, last = 0 }
+			e.sessions = e.sessions + 1
+			e.gathers = e.gathers + s.gathers
+			e.value = e.value + value
+			e.seconds = e.seconds + elapsed
+			e.last = s.start
+			ns.db.spots[key] = e
+		end
 		while #ns.db.history > HISTORY_KEEP do table.remove(ns.db.history) end
 		ns:Print(("Session ended: %d gathers, %s (%s per hour) in %s."):format(
 			s.gathers, ns.FormatMoney(value), ns.FormatMoney(Session.PerHour(s)), ns.FormatDuration(elapsed)))
@@ -123,7 +137,14 @@ ns:On("LOOT_READY", function()
 	lootRecorded = true
 	local prof = pending.prof
 	pending = nil
-	local s = Session.Get() or Session.Start()
+	local s = Session.Get()
+	if not s and ns.db.sessionAutoStart == false then
+		-- No session and auto start is off: the gather still counts for the route's own rate.
+		if ns.Route then ns.Route.LogGather(prof) end
+		ns:Fire("GATHERED", prof)
+		return
+	end
+	s = s or Session.Start()
 	s.gathers = s.gathers + 1
 	s.last = time()
 	s.byProf[prof] = (s.byProf[prof] or 0) + 1

@@ -4,7 +4,7 @@ local P = ns.Prof
 -- Adds the gathering lines to herb and ore node tooltips and to beast corpses:
 --   Herbalism            (colored by difficulty)
 --   Your skill: 182
---   Requires 175 · yellow 200 · green 225 · grey 275
+--   175 | 200 | 225 | 275   (each number in its difficulty color; the first is red until you can gather)
 -- Checked in game: a node's tooltip name and a mouseover corpse's level, dead state and creature
 -- type are readable on Forever out of combat. Anything secret is skipped quietly.
 
@@ -24,13 +24,7 @@ local function addLines(tt, key, thresholds)
 		tt:AddLine("Not learned", 0.6, 0.6, 0.6)
 	end
 	if thresholds then
-		if thresholds[1] == thresholds[4] then
-			tt:AddLine(("Requires %d"):format(thresholds[1]), 0.7, 0.7, 0.7)
-		else
-			tt:AddLine(("Requires %d · %syellow %d|r · %sgreen %d|r · %sgrey %d|r"):format(
-				thresholds[1], P.COLORS.yellow[4], thresholds[2], P.COLORS.green[4], thresholds[3],
-				P.COLORS.grey[4], thresholds[4]), 0.7, 0.7, 0.7)
-		end
+		tt:AddLine(P.ThresholdText(thresholds, skill), 1, 1, 1)
 	else
 		tt:AddLine("Skill needed: unknown", 0.6, 0.6, 0.6)
 	end

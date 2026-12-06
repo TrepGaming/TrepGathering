@@ -7,7 +7,7 @@ local Pl = ns.Planner
 -- Movable HUD: the active route with an arrow to the next point, the session (manual start/stop,
 -- totals per trained profession, value and gold per hour), a scrollable log of every gather with
 -- each item's value, and your gathering skills. Shows while a route or session runs
--- (Settings: always / never), or with /tg hud.
+-- (Settings: always / never), or with /tg hud. The key in the title bar locks it in place.
 
 local H = {}
 ns.HUD = H
@@ -21,7 +21,7 @@ f:SetSize(W, 300)
 f:SetFrameStrata("MEDIUM")
 f:Hide()
 UI.Window(f)
-UI.Movable(f, "hudPos")
+UI.Movable(f, "hudPos", "hudLocked")
 H.frame = f
 
 local function line(parent, template, justify, width)
@@ -40,9 +40,10 @@ icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 local close = UI.Close(CreateFrame("Button", nil, f, "UIPanelCloseButton"))
 close:SetScript("OnClick", function() H.userHidden, H.userShown = true, false; f:Hide() end)
 local title = line(f, "GameFontNormal", "LEFT")
+local lock = UI.LockButton(f, "hudLocked", "Gathering HUD")
 
 local function layoutHeader()
-	icon:ClearAllPoints(); title:ClearAllPoints(); close:ClearAllPoints()
+	icon:ClearAllPoints(); title:ClearAllPoints(); close:ClearAllPoints(); lock:ClearAllPoints()
 	if UI.SkinName() == "eui" then
 		icon:Hide()
 		title:SetPoint("LEFT", f, "TOPLEFT", PAD, -BAR / 2)
@@ -55,7 +56,9 @@ local function layoutHeader()
 		close:SetSize(24, 24)
 		close:SetPoint("RIGHT", f, "TOPRIGHT", -4, -BAR / 2 - 3)
 	end
-	title:SetPoint("RIGHT", close, "LEFT", -4, 0)
+	lock:SetSize(UI.SkinName() == "eui" and 15 or 16, UI.SkinName() == "eui" and 15 or 16)
+	lock:SetPoint("RIGHT", close, "LEFT", -2, 0)
+	title:SetPoint("RIGHT", lock, "LEFT", -4, 0)
 end
 layoutHeader()
 ns:Listen("SKIN_CHANGED", layoutHeader)
@@ -260,7 +263,8 @@ function H.Refresh()
 	else
 		sessTitle:SetText(C.muted .. "No session|r")
 		sessBtn:SetText("Start session")
-		valueLeft:SetText(C.muted .. "A session starts by itself on your first gather.|r")
+		valueLeft:SetText(C.muted .. (ns.db.sessionAutoStart ~= false and "A session starts by itself on your first gather.|r"
+			or "Start a session here or with the floating button.|r"))
 		valueRight:SetText("")
 	end
 	totals:SetText(totalsText(s))

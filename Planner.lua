@@ -188,6 +188,37 @@ function Pl.ProfOfItem(itemID)
 	return byItem[itemID] and "s" or nil
 end
 
+-- Skill thresholds { start, yellow, green, grey } for a place: the node kind's, or for beasts from
+-- the area's highest level (needed to skin all of them) to the lowest level's grey.
+function Pl.CandThresholds(c)
+	local P = ns.Prof
+	if c.kind == "beast" then
+		local hi, lo = P.SkinThresholds(c.src.b), P.SkinThresholds(c.src.a)
+		if not hi or not lo then return nil end
+		return { hi[1], hi[2], hi[3], math.max(hi[1], lo[4]) }
+	end
+	local k = G.kinds[c.nodeKind]
+	return k and k.r
+end
+
+-- Thresholds for an item: the easiest node kind that gives it, or the lowest beast that drops it.
+local itemThr = {}
+function Pl.ItemThresholds(itemID)
+	if not byItem then build() end
+	if itemThr[itemID] ~= nil then return itemThr[itemID] or nil end
+	local best
+	for _, e in ipairs(byItem[itemID] or {}) do
+		local k = e.c.nodeKind and G.kinds[e.c.nodeKind]
+		if k and k.r and (not best or k.r[1] < best[1]) then best = k.r end
+	end
+	if not best and not Pl.nodeItems[itemID] then
+		local lv = ns.Beasts.LowestLevel(itemID)
+		best = lv and ns.Prof.SkinThresholds(lv)
+	end
+	itemThr[itemID] = best or false
+	return best
+end
+
 -- Label shown for a route.
 function Pl.Label(c)
 	local zone = ns.MapName(c.z)

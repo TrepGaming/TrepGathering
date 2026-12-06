@@ -34,5 +34,6 @@ Fishing\UI_Card.lua
 Fishing\UI_BindPrompt.lua
 UI_Map.lua
 UI_HUD.lua
+UI_Button.lua
 UI_Main.lua
 Fishing\UI_Finder.lua

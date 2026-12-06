@@ -144,12 +144,14 @@ function UI.Bar(bar)
 	return bar
 end
 
-function UI.Movable(frame, saveKey)
+-- lockKey (optional): while ns.db[lockKey] is true the frame can't be dragged.
+function UI.Movable(frame, saveKey, lockKey)
 	frame:SetMovable(true)
 	frame:EnableMouse(true)
 	frame:RegisterForDrag("LeftButton")
 	frame:SetClampedToScreen(true)
 	frame:SetScript("OnDragStart", function(self)
+		if lockKey and ns.db and ns.db[lockKey] then return end
 		if not (InCombatLockdown() and self:IsProtected()) then self:StartMoving() end
 	end)
 	frame:SetScript("OnDragStop", function(self)
@@ -158,6 +160,43 @@ function UI.Movable(frame, saveKey)
 		ns.char[saveKey] = { point, relPoint, x, y }
 	end)
 end
+
+-- A small lock toggle for a window's title bar, wired to ns.db[key]. The key icon is in full
+-- color while locked and faded while the window can be dragged.
+local lockButtons = {}
+function UI.LockButton(parent, key, what)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(18, 18)
+	local t = b:CreateTexture(nil, "ARTWORK")
+	t:SetAllPoints()
+	t:SetTexture("Interface\\Icons\\INV_Misc_Key_03")
+	t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	b.tex = t
+	b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+	function b:Refresh()
+		local locked = ns.db and ns.db[key]
+		t:SetDesaturated(not locked)
+		t:SetAlpha(locked and 1 or 0.55)
+	end
+	b:SetScript("OnClick", function(self)
+		ns.db[key] = not ns.db[key]
+		ns:Fire("SETTINGS_CHANGED")
+		if self:IsMouseOver() and self:GetScript("OnEnter") then self:GetScript("OnEnter")(self) end
+	end)
+	b:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		local locked = ns.db and ns.db[key]
+		GameTooltip:SetText(locked and (what .. " locked") or (what .. " unlocked"), 1, 1, 1)
+		GameTooltip:AddLine(locked and "Click to unlock it, so you can drag it." or "Drag to move it. Click to lock it in place.", nil, nil, nil, true)
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", GameTooltip_Hide)
+	b:SetScript("OnShow", b.Refresh)
+	lockButtons[#lockButtons + 1] = b
+	return b
+end
+ns:Listen("SETTINGS_CHANGED", function() for _, b in ipairs(lockButtons) do b:Refresh() end end)
+ns:Listen("DB_READY", function() for _, b in ipairs(lockButtons) do b:Refresh() end end)
 
 function UI.RestorePosition(frame, saveKey, default)
 	frame:ClearAllPoints()
@@ -371,8 +410,15 @@ function UI.List(parent, rowHeight, numRows, buildRow)
 
 	list:EnableMouseWheel(true)
 	list:SetScript("OnMouseWheel", function(self, delta) self:Scroll(-delta * 3) end)
+	if list.SetClipsChildren then list:SetClipsChildren(true) end
 
-	function list:MaxOffset() return math.max(0, #self.data - #self.rows) end
+	-- Rows that fit in the list's current height (never more than were built).
+	function list:Visible()
+		local h = self:GetHeight() or 0
+		if h <= 0 then return #self.rows end
+		return math.max(1, math.min(#self.rows, math.floor((h + 0.5) / self.rowHeight)))
+	end
+	function list:MaxOffset() return math.max(0, #self.data - self:Visible()) end
 	function list:Scroll(n)
 		self.offset = math.min(self:MaxOffset(), math.max(0, self.offset + n))
 		self.bar:SetValue(self.offset)
@@ -388,9 +434,12 @@ function UI.List(parent, rowHeight, numRows, buildRow)
 		self:Refresh()
 	end
 	function list:Refresh()
+		local visible = self:Visible()
+		self.bar:SetMinMaxValues(0, self:MaxOffset())
+		self.bar:SetShown(self:MaxOffset() > 0)
 		for i, row in ipairs(self.rows) do
 			local index = self.offset + i
-			local item = self.data[index]
+			local item = i <= visible and self.data[index]
 			row.index = index
 			if item then
 				row:Show()
@@ -406,13 +455,17 @@ function UI.List(parent, rowHeight, numRows, buildRow)
 		self.selected = math.min(#self.data, math.max(1, (self.selected or 0) + delta))
 		if self.selected <= self.offset then
 			self.offset = self.selected - 1
-		elseif self.selected > self.offset + #self.rows then
-			self.offset = self.selected - #self.rows
+		elseif self.selected > self.offset + self:Visible() then
+			self.offset = self.selected - self:Visible()
 		end
 		self.bar:SetValue(self.offset)
 		self:Refresh()
 	end
 	function list:SelectedItem() return self.selected and self.data[self.selected] end
+	list:SetScript("OnSizeChanged", function(self)
+		self.offset = math.min(self.offset, self:MaxOffset())
+		if self.update then self:Refresh() end
+	end)
 	return list
 end
 

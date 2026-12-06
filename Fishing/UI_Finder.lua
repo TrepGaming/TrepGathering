@@ -19,8 +19,8 @@ local Main = ns.Main
 local f = Main.frame
 Finder.frame = f
 local pages, current = {}, nil
-local function addPage(key, label, icon)
-	local page = Main.AddPage("fishing", "fish_" .. key, label, icon)
+local function addPage(key, label, icon, section)
+	local page = Main.AddPage(section or "fishing", "fish_" .. key, label, icon)
 	pages[key] = page
 	return page
 end
@@ -28,8 +28,8 @@ end
 local sessionPage = addPage("session", "This session", "Interface\\Icons\\INV_Misc_PocketWatch_01")
 local lifetimePage = addPage("lifetime", "Lifetime", "Interface\\Icons\\INV_Misc_Coin_02")
 local minePage = addPage("mine", "Your spots", "Interface\\Icons\\INV_Misc_Map_01")
-local wherePage = addPage("where", "Where to fish", "Interface\\Icons\\INV_Misc_Fish_02")
-Main.AddLink("fishing", "Fishing card", "Interface\\Icons\\Trade_Fishing", function() ns.Card.Toggle() end)
+local wherePage = addPage("where", "Where to fish", "Interface\\Icons\\INV_Misc_Fish_02", "guide")
+Main.AddBottomButton("Fishing HUD", function() ns.Card.Toggle() end)
 local settingsPage = Main.AddSettingsTab("fishing", "Fishing", 2)
 local pageOrder = { "session", "lifetime", "mine", "where" }
 
@@ -484,7 +484,8 @@ local function check(placer, label, key, onChange, tip)
 end
 
 sectionLabel("Fishing", place1)
-check(place1, "Show the card when I equip a pole", "showCardOnEquip")
+check(place1, "Show the Fishing HUD when I equip a pole", "showCardOnEquip")
+check(place1, "Lock the Fishing HUD", "cardLocked")
 check(place1, "One key puts on my lure if it ran out", "autoLure", nil,
 	"Your fishing key applies your selected lure before casting when the pole has none.")
 check(place1, "One key equips my pole if needed", "autoEquipPole")
@@ -544,7 +545,7 @@ do
 	frame:SetScript("OnShow", update)
 	place1(frame, 28)
 end
-stepper("Card size", function() return ns.db.cardScale end, function(v)
+stepper("Fishing HUD size", function() return ns.db.cardScale end, function(v)
 	ns.db.cardScale = math.floor(v * 10 + 0.5) / 10
 	ns:OutOfCombat("cardscale", function() ns.Card.frame:SetScale(ns.db.cardScale) end)
 end, 0.6, 1.6, 0.1, function(v) return math.floor(v * 100 + 0.5) .. "%" end, place1)

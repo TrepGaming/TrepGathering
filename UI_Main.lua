@@ -9,8 +9,9 @@ local Pl = ns.Planner
 local Main = {}
 ns.Main = Main
 
-local WIDTH, HEIGHT = 860, 560
+local WIDTH, HEIGHT = 860, 612
 local NAV_W = 170
+local CARDS_H = 50 -- profession cards along the top
 
 local f = CreateFrame("Frame", "TrepGatheringMain", UIParent, "BackdropTemplate")
 f:SetSize(WIDTH, HEIGHT)
@@ -52,10 +53,82 @@ layoutHeader()
 ns:Listen("SKIN_CHANGED", layoutHeader)
 
 -- ---------------------------------------------------------------------------
+-- Profession cards: one per gathering profession you know (and Fishing), with your skill and a bar.
+-- ---------------------------------------------------------------------------
+local cardStrip = CreateFrame("Frame", nil, f)
+cardStrip:SetPoint("TOPLEFT", 10, -42)
+cardStrip:SetPoint("TOPRIGHT", -10, -42)
+cardStrip:SetHeight(CARDS_H - 6)
+local profCards = {}
+local noProf = UI.Text(cardStrip, "GameFontDisable", "No gathering profession learned yet.", "LEFT")
+noProf:SetPoint("LEFT", 8, 0)
+
+local function profCard(i)
+	if profCards[i] then return profCards[i] end
+	local c = UI.Inset(cardStrip)
+	c:SetHeight(CARDS_H - 6)
+	c.icon = c:CreateTexture(nil, "ARTWORK")
+	c.icon:SetSize(30, 30)
+	c.icon:SetPoint("LEFT", 8, 0)
+	c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	c.name = UI.Text(c, "GameFontNormal", "", "LEFT")
+	c.name:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 8, 1)
+	c.level = UI.Text(c, "GameFontHighlight", "", "RIGHT")
+	c.level:SetPoint("TOPRIGHT", -10, -7)
+	c.bar = UI.Bar(CreateFrame("StatusBar", nil, c))
+	c.bar:SetHeight(9)
+	c.bar:SetPoint("BOTTOMLEFT", c.icon, "BOTTOMRIGHT", 8, 1)
+	c.bar:SetPoint("RIGHT", c, "RIGHT", -10, 0)
+	local bg = c.bar:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(0, 0, 0, 0.6)
+	c:SetScript("OnEnter", function(self)
+		if not self.info then return end
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:SetText(self.info.label, 1, 0.82, 0)
+		GameTooltip:AddLine(("Skill %d of %d"):format(self.info.rank, self.info.max), 1, 1, 1)
+		if (self.info.bonus or 0) > 0 then GameTooltip:AddLine(("+%d from gear: %d in use"):format(self.info.bonus, self.info.rank + self.info.bonus), 0.4, 1, 0.4) end
+		GameTooltip:Show()
+	end)
+	c:SetScript("OnLeave", GameTooltip_Hide)
+	profCards[i] = c
+	return c
+end
+
+local FISH_ICON = "Interface\\Icons\\Trade_Fishing"
+local function refreshProfCards()
+	local list = {}
+	for _, key in ipairs({ "h", "m", "s" }) do
+		local _, s = P.Skill(key)
+		if s then list[#list + 1] = { label = P.LABELS[key], icon = P.ICONS[key], rank = s.rank, max = s.max, bonus = s.mod } end
+	end
+	local fish = ns.Items and ns.Items.GetFishing and ns.Items.GetFishing()
+	if fish then list[#list + 1] = { label = "Fishing", icon = FISH_ICON, rank = fish.level, max = fish.max, bonus = fish.modifier } end
+	noProf:SetShown(#list == 0)
+	local gap = 8
+	local w = (cardStrip:GetWidth() - gap * (math.max(#list, 1) - 1)) / math.max(#list, 1)
+	if w <= 0 then w = 200 end
+	for i, info in ipairs(list) do
+		local c = profCard(i)
+		c.info = info
+		c:ClearAllPoints()
+		c:SetPoint("TOPLEFT", (i - 1) * (w + gap), 0)
+		c:SetWidth(w)
+		c.icon:SetTexture(info.icon)
+		c.name:SetText(info.label)
+		c.level:SetText(("%d %s/ %d|r"):format(info.rank, C.muted, info.max))
+		c.bar:SetMinMaxValues(0, math.max(1, info.max))
+		c.bar:SetValue(math.min(info.rank, info.max))
+		c:Show()
+	end
+	for i = #list + 1, #profCards do profCards[i]:Hide() end
+end
+
+-- ---------------------------------------------------------------------------
 -- Navigation
 -- ---------------------------------------------------------------------------
 local nav = UI.Inset(f)
-nav:SetPoint("TOPLEFT", 10, -42)
+nav:SetPoint("TOPLEFT", 10, -(42 + CARDS_H))
 nav:SetPoint("BOTTOMLEFT", 10, 10)
 nav:SetWidth(NAV_W)
 
@@ -139,24 +212,23 @@ Main.frame = f
 local farmPage = addPage("guide", "farm", "Find a resource", "Interface\\Icons\\INV_Misc_Map_01")
 local sessionPage = addPage("gathering", "session", "This session", "Interface\\Icons\\INV_Misc_PocketWatch_01")
 local lifetimePage = addPage("gathering", "lifetime", "Lifetime", "Interface\\Icons\\INV_Misc_Coin_02")
+local spotsPage = addPage("gathering", "spots", "Your spots", "Interface\\Icons\\INV_Misc_Map_01")
 local settingsPage = addPage("settings", "settings", "Settings", "Interface\\Icons\\Trade_Engineering")
 
-local navSkill = UI.Text(nav, "GameFontHighlightSmall", "", "LEFT", NAV_W - 20)
-navSkill:SetPoint("BOTTOMLEFT", 12, 32)
-local navHud = UI.Button(nav, "Show HUD", NAV_W - 24, 20)
-navHud:SetPoint("BOTTOMLEFT", 12, 6)
-navHud:SetScript("OnClick", function() ns:Fire("TOGGLE_HUD") end)
-
-local function refreshNavSkill()
-	local lines = {}
-	for _, key in ipairs({ "h", "m", "s" }) do
-		local v, s = P.Skill(key)
-		if v then lines[#lines + 1] = ("%s%s|r %d / %d"):format(C.gold, P.LABELS[key], v, s.max) end
+-- Buttons at the bottom of the navigation, stacked in the order they are added (first on top).
+local bottomButtons = {}
+function Main.AddBottomButton(label, onClick)
+	local b = UI.Button(nav, label, NAV_W - 24, 20)
+	b:SetScript("OnClick", onClick)
+	bottomButtons[#bottomButtons + 1] = b
+	for i, btn in ipairs(bottomButtons) do
+		btn:ClearAllPoints()
+		btn:SetPoint("BOTTOMLEFT", 12, 6 + (#bottomButtons - i) * 24)
 	end
-	local fish = ns.Items and ns.Items.GetFishing and ns.Items.GetFishing()
-	if fish then lines[#lines + 1] = ("%sFishing|r %d / %d"):format(C.gold, fish.level, fish.max) end
-	navSkill:SetText(table.concat(lines, "\n"))
+	return b
 end
+Main.AddBottomButton("Gathering HUD", function() ns:Fire("TOGGLE_HUD") end)
+local refreshNavSkill = refreshProfCards
 
 function Main.ShowPage(key)
 	if not pages[key] then key = "farm" end
@@ -224,15 +296,34 @@ filterButton("s", "Leather", 210)
 
 local itemsInset = UI.Inset(farmPage)
 itemsInset:SetPoint("TOPLEFT", 0, -76)
-itemsInset:SetSize(230, 400)
+itemsInset:SetSize(250, 400)
+local ITEM_RANGE_W = 52
 local itemList = UI.List(itemsInset, 24, 16, function(row)
 	row.icon = rowIcon(row, 20)
-	row.text = UI.Text(row, "GameFontHighlight", "", "LEFT", 170)
-	row.text:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
-	row.text:SetWordWrap(false)
 	row.prof = row:CreateTexture(nil, "ARTWORK")
 	row.prof:SetSize(14, 14)
 	row.prof:SetPoint("RIGHT", -2, 0)
+	row.range = UI.Text(row, "GameFontHighlightSmall", "", "RIGHT", ITEM_RANGE_W)
+	row.range:SetPoint("RIGHT", row.prof, "LEFT", -4, 0)
+	row.range:SetWordWrap(false)
+	row.text = UI.Text(row, "GameFontHighlight", "", "LEFT")
+	row.text:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+	row.text:SetPoint("RIGHT", row.range, "LEFT", -4, 0)
+	row.text:SetWordWrap(false)
+	row:SetScript("OnEnter", function(self)
+		local id = self:GetParent().data[self.index]
+		local t = id and Pl.ItemThresholds(id)
+		if not t then return end
+		local prof = Pl.ProfOfItem(id)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(ns.ItemName(id) or "", 1, 1, 1)
+		GameTooltip:AddLine(P.LABELS[prof] or "", 1, 0.82, 0)
+		GameTooltip:AddLine(P.ThresholdText(t, P.Skill(prof)), 1, 1, 1)
+		GameTooltip:AddLine(prof == "s" and "Skill to skin the lowest beast that drops it, up to grey." or
+			"Skill to gather the easiest node that gives it, up to grey.", 0.6, 0.6, 0.6, true)
+		GameTooltip:Show()
+	end)
+	row:SetScript("OnLeave", GameTooltip_Hide)
 end)
 itemList:SetPoint("TOPLEFT", 6, -6)
 itemList:SetPoint("BOTTOMRIGHT", -4, 6)
@@ -243,21 +334,25 @@ placesInset:SetPoint("BOTTOMRIGHT", farmPage, "BOTTOMRIGHT", 0, 70)
 local placesHead = UI.Text(placesInset, "GameFontNormal", "", "LEFT", 260)
 placesHead:SetPoint("TOPLEFT", 10, -8)
 placesHead:SetWordWrap(false)
+placesHead:SetPoint("RIGHT", placesInset, "RIGHT", -190, 0)
 
-local RATE_W, MINE_W, SCROLL_W = 56, 50, 10
+local RATE_W, MINE_W, SKILL_W, SCROLL_W = 50, 44, 52, 10
 local selectedItem, selectedPlace
 local placeList = UI.List(placesInset, 36, 10, function(row)
 	row.mine = UI.Text(row, "GameFontHighlight", "", "RIGHT", MINE_W)
 	row.mine:SetPoint("RIGHT", row, "RIGHT", -4, 0)
 	row.rate = UI.Text(row, "GameFontNormal", "", "RIGHT", RATE_W)
 	row.rate:SetPoint("RIGHT", row.mine, "LEFT", -4, 0)
+	row.skill = UI.Text(row, "GameFontHighlightSmall", "", "RIGHT", SKILL_W)
+	row.skill:SetPoint("RIGHT", row.rate, "LEFT", -4, 0)
+	row.skill:SetWordWrap(false)
 	row.name = UI.Text(row, "GameFontHighlight", "", "LEFT")
 	row.name:SetPoint("TOPLEFT", 6, -4)
-	row.name:SetPoint("RIGHT", row.rate, "LEFT", -8, 0)
+	row.name:SetPoint("RIGHT", row.skill, "LEFT", -8, 0)
 	row.name:SetWordWrap(false)
 	row.sub = UI.Text(row, "GameFontDisableSmall", "", "LEFT")
 	row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -3)
-	row.sub:SetPoint("RIGHT", row.rate, "LEFT", -8, 0)
+	row.sub:SetPoint("RIGHT", row.skill, "LEFT", -8, 0)
 	row.sub:SetWordWrap(false)
 	row:SetScript("OnEnter", function(self)
 		local e = self.entry
@@ -280,6 +375,8 @@ local placeList = UI.List(placesInset, 36, 10, function(row)
 		elseif zl then
 			GameTooltip:AddLine(("Zone level %s. Not checked for dangerous camps."):format(zl), 0.8, 0.8, 0.8)
 		end
+		local thr = Pl.CandThresholds(e.c)
+		if thr then GameTooltip:AddLine(P.LABELS[e.c.prof] .. "  " .. P.ThresholdText(thr, P.Skill(e.c.prof)), 1, 0.82, 0) end
 		GameTooltip:AddLine(("%.2f per %s on average."):format(e.per, e.c.kind == "beast" and "skin" or "node"), 0.8, 0.8, 0.8)
 		GameTooltip:AddLine(("Estimated %s per hour."):format(fmtRate(e.rate)), 1, 0.82, 0)
 		if e.logged then GameTooltip:AddLine(("Your logged rate: %s per hour."):format(fmtRate(e.logged)), 0.4, 1, 0.4) end
@@ -295,6 +392,8 @@ local colMine = UI.Text(placesInset, "GameFontDisableSmall", "you/hr", "RIGHT", 
 colMine:SetPoint("BOTTOMRIGHT", placeList, "TOPRIGHT", -(SCROLL_W + 4), 4)
 local colRate = UI.Text(placesInset, "GameFontDisableSmall", "est/hr", "RIGHT", RATE_W)
 colRate:SetPoint("RIGHT", colMine, "LEFT", -4, 0)
+local colSkill = UI.Text(placesInset, "GameFontDisableSmall", "skill", "RIGHT", SKILL_W)
+colSkill:SetPoint("RIGHT", colRate, "LEFT", -4, 0)
 
 local startBtn = UI.Button(farmPage, "Start route", 120, 24)
 startBtn:SetPoint("TOPLEFT", placesInset, "BOTTOMLEFT", 0, -8)
@@ -346,6 +445,7 @@ local function refreshPlaces()
 		row.name:SetText(("%s%d.|r %s%s%s"):format(C.muted, index, e.alt and (C.muted .. "alt: |r") or "", Pl.Label(e.c), mark))
 		row.sub:SetText(e.note and (C.warn .. e.note .. "|r  " .. C.muted .. Pl.Detail(e.c) .. "|r") or (C.muted .. Pl.Detail(e.c) .. "|r"))
 		row.rate:SetText(fmtRate(e.rate))
+		row.skill:SetText(P.RangeText(Pl.CandThresholds(e.c), P.Skill(e.c.prof)))
 		if e.note then row.rate:SetTextColor(0.6, 0.6, 0.6) else row.rate:SetTextColor(1, 0.82, 0) end
 		row.mine:SetText(e.logged and (C.good .. fmtRate(e.logged) .. "|r") or (C.muted .. "-|r"))
 	end)
@@ -388,7 +488,9 @@ function farmPage:Refresh()
 	itemList:SetData(data, function(row, itemID)
 		row.icon:SetTexture(ns.ItemIcon(itemID))
 		row.text:SetText(ns.ItemQualityColor(itemID) .. (ns.ItemName(itemID) or "?") .. "|r")
-		row.prof:SetTexture(P.ICONS[Pl.ProfOfItem(itemID)])
+		local prof = Pl.ProfOfItem(itemID)
+		row.prof:SetTexture(P.ICONS[prof])
+		row.range:SetText(P.RangeText(Pl.ItemThresholds(itemID), P.Skill(prof)))
 	end)
 	refreshPlaces()
 	local speed, mode = Pl.Speed()
@@ -453,7 +555,8 @@ endBtn:SetScript("OnClick", function() ns.Session.End("manual"); sessionPage:Ref
 function sessionPage:Refresh()
 	local s = ns.Session.Get()
 	if not s then
-		sStats:SetText(C.muted .. "No session. It starts with your first herb, ore or skin, and ends after " ..
+		sStats:SetText(C.muted .. (ns.db.sessionAutoStart ~= false and "No session. It starts with your first herb, ore or skin, and ends after "
+			or "No session. Start one from the gathering HUD or the floating button. It ends after ") ..
 			ns.db.autoEndMinutes .. " idle minutes.|r")
 		sItems:SetData({}, function() end)
 		endBtn:Disable()
@@ -479,6 +582,84 @@ function lifetimePage:Refresh()
 		C.gold, life.gathers, C.gold, ns.FormatDuration(life.seconds), ns.FormatMoney(life.value), ns.FormatMoney(perHour),
 		#ns.db.history))
 	fillItems(lItems, life.items)
+end
+
+-- Your spots: where your gathering sessions started, most sessions first. The top three are marked.
+pageTitle(spotsPage, "Your spots")
+local spotsHint = UI.Text(spotsPage, "GameFontDisableSmall",
+	"Where your gathering sessions started, most sessions first. Click a spot to open it on the map.", "LEFT", 620)
+spotsHint:SetPoint("TOPLEFT", 0, -26)
+local spotsHead = CreateFrame("Frame", nil, spotsPage)
+spotsHead:SetPoint("TOPLEFT", 0, -46)
+spotsHead:SetPoint("RIGHT", spotsPage, "RIGHT", 0, 0)
+spotsHead:SetHeight(16)
+local SP_COLS = { { "SESSIONS", 70, -330 }, { "GATHERS", 70, -250 }, { "PER HOUR", 100, -140 }, { "LAST", 120, -16 } }
+do
+	local h = UI.Text(spotsHead, "GameFontNormalSmall", C.accent .. "PLACE|r", "LEFT"); h:SetPoint("LEFT", 36, 0)
+	for _, col in ipairs(SP_COLS) do
+		local t = UI.Text(spotsHead, "GameFontNormalSmall", C.accent .. col[1] .. "|r", "RIGHT", col[2])
+		t:SetPoint("RIGHT", spotsHead, "RIGHT", col[3], 0)
+	end
+end
+local spotsBox = UI.Inset(spotsPage)
+spotsBox:SetPoint("TOPLEFT", 0, -64)
+spotsBox:SetPoint("BOTTOMRIGHT", 0, 0)
+local spotsList = UI.List(spotsBox, 28, 16, function(row)
+	row.mark = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+	row.mark:SetAllPoints()
+	row.mark:SetColorTexture(1, 0.82, 0, 0.10)
+	row.rank = UI.Text(row, "GameFontNormal", "", "RIGHT", 22)
+	row.rank:SetPoint("LEFT", 2, 0)
+	row.name = UI.Text(row, "GameFontHighlight", "", "LEFT")
+	row.name:SetPoint("LEFT", 32, 0)
+	row.name:SetPoint("RIGHT", row, "RIGHT", -400, 0)
+	row.name:SetWordWrap(false)
+	row.cols = {}
+	for i, col in ipairs(SP_COLS) do
+		local t = UI.Text(row, "GameFontHighlight", "", "RIGHT", col[2])
+		t:SetPoint("RIGHT", row, "RIGHT", col[3] + 3 + 10, 0)
+		row.cols[i] = t
+	end
+	row:SetScript("OnClick", function(self)
+		if not self.spot then return end
+		if not WorldMapFrame:IsShown() then ToggleWorldMap() end
+		WorldMapFrame:SetMapID(self.spot.map)
+	end)
+end)
+spotsList:SetPoint("TOPLEFT", 3, -3)
+spotsList:SetPoint("BOTTOMRIGHT", -3, 3)
+local spotsEmpty = UI.Text(spotsBox, "GameFontDisable", "No sessions yet. Your spots show up after your first gathering session ends.", "LEFT", 500)
+spotsEmpty:SetPoint("TOPLEFT", 12, -12)
+
+local function ago(t)
+	if not t or t <= 0 then return "-" end
+	local d = time() - t
+	if d < 3600 then return ("%d min ago"):format(math.max(1, math.floor(d / 60))) end
+	if d < 86400 then return ("%d h ago"):format(math.floor(d / 3600)) end
+	return ("%d days ago"):format(math.floor(d / 86400))
+end
+Main.Ago = ago
+
+function spotsPage:Refresh()
+	local data = {}
+	for _, e in pairs(ns.db.spots or {}) do data[#data + 1] = e end
+	table.sort(data, function(a, b)
+		if a.sessions ~= b.sessions then return a.sessions > b.sessions end
+		return (a.last or 0) > (b.last or 0)
+	end)
+	spotsEmpty:SetShown(#data == 0)
+	spotsList:SetData(data, function(row, e, index)
+		row.spot = e
+		local top = index <= 3
+		row.mark:SetShown(top)
+		row.rank:SetText((top and C.gold or C.muted) .. index .. ".|r")
+		local zone = ns.MapName(e.map)
+		row.name:SetText(e.sub ~= "" and (zone .. C.muted .. ": " .. e.sub .. "|r") or zone)
+		row.cols[1]:SetText((top and C.gold or "") .. e.sessions .. (top and "|r" or ""))
+		row.cols[2]:SetText(e.gathers)
+		row.cols[3]:SetText(e.seconds > 60 and ns.FormatMoneyCompact(e.value / (e.seconds / 3600)) or "-")
+		row.cols[4]:SetText(C.muted .. ago(e.last) .. "|r")
+	end)
 end
 
 -- ---------------------------------------------------------------------------
@@ -590,8 +771,14 @@ stepper(place2, "Seconds per gather", "gatherSeconds", 1, 15, 1, function(v) ret
 stepper(place2, "Seconds per kill (Skinning)", "killSeconds", 5, 90, 5, function(v) return v .. " s" end)
 stepper(place2, "Warn about areas above my level by", "maxLevelsAbove", 0, 10, 1, function(v) return "+" .. v end)
 section("Sessions and HUD", place2)
+check(place2, "Start a session on my first gather", "sessionAutoStart",
+	"Off: sessions only start from the gathering HUD or the floating button (right-click).")
 stepper(place2, "End session after idle", "autoEndMinutes", 1, 30, 1, function(v) return v .. " min" end)
-radioGroup(place2, "hudShow", { { "auto", "HUD: with a route or session" }, { "always", "HUD: always" }, { "never", "HUD: never" } })
+radioGroup(place2, "hudShow", { { "auto", "HUD pops up with a route or session" }, { "always", "HUD always shown" }, { "never", "HUD only when I open it" } })
+check(place2, "Lock the gathering HUD", "hudLocked")
+check(place2, "Show the floating gathering button", "buttonShow",
+	"Left-click: show or hide the gathering HUD. Right-click: start or end a session.")
+check(place2, "Lock the floating button", "buttonLocked")
 
 function gTab:Refresh()
 	for _, r in ipairs(radios) do r:SetChecked(ns.db[r.key] == r.value) end
@@ -646,6 +833,7 @@ do
 	gplace(resetPos, 30)
 	resetPos:SetScript("OnClick", function()
 		ns.char.mainPos, ns.char.hudPos, ns.char.cardPos = nil, nil, nil
+		if ns.FloatButton then ns.FloatButton.ResetPosition() end
 		UI.RestorePosition(f, "mainPos", { "CENTER", UIParent, "CENTER", 0, 0 })
 		if ns.HUD then UI.RestorePosition(ns.HUD.frame, "hudPos", { "TOP", UIParent, "TOP", 0, -140 }) end
 		if ns.Card and ns.Card.frame then
@@ -653,9 +841,10 @@ do
 		end
 	end)
 	local credits = UI.Text(genTab, "GameFontDisableSmall",
-		"Data: Polestar (herb and ore spawns, fishing waters; GPL-3.0). Data from ForeverDB.net (https://foreverdb.net): beast spots. " ..
-		"Skin chances: Drop Tables contributors (github.com/valcheffnet/DropTables, CC BY-SA 4.0) via forever-db. " ..
-		"Classic fallback: CMaNGOS classic-db (GPL-3.0). Lure and food bonuses: Icy Veins.", "LEFT", 300)
+		"Farming places (herb and ore routes, beasts to skin) come from the TrepDB addon, which credits its sources: " ..
+		"Data from ForeverDB.net (https://foreverdb.net), Polestar (GPL-3.0), Drop Tables contributors " ..
+		"(github.com/valcheffnet/DropTables, CC BY-SA 4.0) via forever-db, and CMaNGOS classic-db (GPL-3.0). " ..
+		"Fishing waters: Polestar (GPL-3.0). Skill thresholds: warcraft.wiki.gg (CC BY-SA 4.0). Lure and food bonuses: Icy Veins.", "LEFT", 300)
 	credits:SetPoint("TOPLEFT", 340, 0)
 	function genTab:Refresh()
 		for k, b in pairs(priceButtons) do b:SetChecked(k == ns.db.priceSource) end
@@ -706,6 +895,8 @@ end
 ns:Listen("TOGGLE_MAIN", Main.Toggle)
 ns:Listen("OPEN_MAIN", Main.Open)
 ns:Listen("SKILLS_CHANGED", function() if f:IsShown() then refreshNavSkill() end end)
+ns:Listen("SKILL_CHANGED", function() if f:IsShown() then C_Timer.After(0.2, refreshNavSkill) end end)
+cardStrip:SetScript("OnSizeChanged", function() refreshProfCards() end)
 ns:Listen("ROUTE_CHANGED", function() if f:IsShown() and current == "farm" then farmPage:Refresh() end end)
 
 local namePending

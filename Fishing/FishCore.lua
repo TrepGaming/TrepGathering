@@ -24,13 +24,13 @@ _G["BINDING_NAME_CLICK TGFishFishButton:LeftButton"] = "Fish (cast, lure, reel i
 _G["BINDING_NAME_CLICK TGFishKeyWeapons:LeftButton"] = "Re-equip weapons (combat)"
 _G["BINDING_NAME_CLICK TGFishKeyLure:LeftButton"] = "Apply lure"
 _G["BINDING_NAME_CLICK TGFishKeyFood:LeftButton"] = "Eat fishing food"
-BINDING_NAME_TREPGATHERING_TOGGLECARD = "Show/hide fishing card"
+BINDING_NAME_TREPGATHERING_TOGGLECARD = "Show/hide Fishing HUD"
 BINDING_NAME_TREPGATHERING_TOGGLEFINDER = "Open fish finder"
 
 local DEFAULTS = {
 	showCardOnEquip = true, autoLoot = true, autoLure = true, autoEquipPole = true, softInteract = true,
 	loud = false, loudMaster = 1.0, loudMuteMusic = true, loudMuteAmbience = true, loudInBackground = true,
-	autoEndSeconds = 15, cardScale = 1.0, gamepadNav = true,
+	autoEndSeconds = 15, cardScale = 1.0, gamepadNav = true, cardLocked = false,
 }
 local CHAR_DEFAULTS = { bindPrompted = false, lastWeapons = {}, preferredLure = nil, preferredFood = nil }
 
