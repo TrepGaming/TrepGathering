@@ -1,0 +1,15 @@
+TrepGathering - Fishing, Herbalism, Mining and Skinning for World of Warcraft: Forever
+Copyright (C) 2026 TrepGaming. Licensed under the GNU General Public License v3.0 (see LICENSE).
+
+Data and sources
+- Farming places (herb and ore spawns, routes, beasts to skin) come from the separate TrepDB addon, which lists its own
+  sources, including: Data from ForeverDB.net (https://foreverdb.net); Polestar (github.com/fitzforge/polestar, GPL-3.0);
+  Drop Tables contributors, https://github.com/valcheffnet/DropTables (CC BY-SA 4.0), via forever-db
+  (github.com/foreverfraddons/forever-db, GPL-3.0); CMaNGOS classic-db (github.com/cmangos/classic-db, GPL-3.0).
+- Data_Fallback.lua is a copy of TrepDB's node skill thresholds, yields and zone names (same sources).
+- Fishing zone data (Fishing/Data_Waters.lua): Polestar fishing-waters (GPL-3.0).
+- Herbalism and mining skill thresholds: warcraft.wiki.gg Forever herbalism and mining pages (CC BY-SA 4.0).
+- Lure and food bonuses: Icy Veins (facts only).
+
+World of Warcraft is a trademark of Blizzard Entertainment, Inc. TrepGathering is not affiliated with or endorsed by
+Blizzard Entertainment, ForeverDB.net or the other projects above.

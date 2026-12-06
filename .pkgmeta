@@ -1,5 +1,16 @@
 package-as: TrepGathering
 
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
 ignore:
-  - tools
+  - README.md
+  - HISTORY.md
+  - .github
   - .gitignore
+  - tools
+
+# TrepDB is optional (farming places come from it). Add its CurseForge slug here once confirmed:
+# optional-dependencies:
+#   - trepdb

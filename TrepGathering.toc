@@ -3,6 +3,7 @@
 ## Notes: Fishing, Herbalism, Mining and Skinning for WoW Forever: where to farm any resource, routes, skill-colored tooltips, tracking and session value.
 ## Author: TrepGaming
 ## Version: 0.6.0
+## X-Website: https://github.com/TrepGaming/TrepGathering
 ## IconTexture: Interface\Icons\Trade_Herbalism
 ## Category: Professions
 ## SavedVariables: TrepGatheringDB
