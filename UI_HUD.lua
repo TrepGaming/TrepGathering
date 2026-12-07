@@ -286,6 +286,7 @@ f:SetScript("OnShow", function(self)
 	UI.RestorePosition(self, "hudPos", { "TOP", UIParent, "TOP", 0, -140 })
 	H.Refresh()
 end)
+UI.Stackable(f)   -- after OnShow is set: the last HUD opened or clicked draws on top
 
 local tick = 0
 f:SetScript("OnUpdate", function(_, dt)

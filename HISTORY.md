@@ -1,5 +1,9 @@
 # History
 
+## v0.7.1
+
+- **Fix:** the gathering HUD and the Fishing HUD now stack by use. The one you opened or clicked last draws on top, instead of the Fishing HUD always covering the gathering HUD. (In combat the Fishing HUD keeps its place, because it holds secure buttons.)
+
 ## v0.7.0
 
 - **Profession cards:** your Fishing, Herbalism, Mining and Skinning skill with a progress bar along the top of the main window. Hover a card to see the next rank, what it needs and the three nearest trainers for your faction; click it for an arrow to the nearest one.

@@ -161,6 +161,48 @@ function UI.Movable(frame, saveKey, lockKey)
 	end)
 end
 
+-- Floating windows that share the MEDIUM strata (the gathering HUD and the Fishing HUD) stack by
+-- use: the one opened or clicked last comes to the front. A window raises itself when shown and
+-- when clicked anywhere inside it, child buttons included. Call this after the window's own
+-- OnShow script is set (SetScript would replace the hook). A window that holds secure buttons
+-- (the Fishing HUD) can't change its level in combat, so it isn't raised then.
+local stackable = {}
+local function raise(frame)
+	if not frame:IsShown() then return end
+	if InCombatLockdown() and frame:IsProtected() then return end
+	frame:Raise()
+end
+
+local function stackableUnderMouse()
+	local foci
+	if GetMouseFoci then foci = GetMouseFoci()
+	elseif GetMouseFocus then foci = { GetMouseFocus() } end
+	for _, f in ipairs(foci or {}) do
+		while f do
+			if stackable[f] then return f end
+			f = f.GetParent and f:GetParent()
+		end
+	end
+end
+
+local clickWatcher = CreateFrame("Frame")
+clickWatcher:SetScript("OnEvent", function()
+	local f = stackableUnderMouse()
+	if f then raise(f) end
+end)
+local watching = false
+
+function UI.Stackable(frame)
+	stackable[frame] = true
+	frame:SetToplevel(true)
+	frame:HookScript("OnShow", raise)
+	frame:HookScript("OnMouseDown", raise)
+	if not watching then
+		-- Clicks on a window's child buttons don't reach its own OnMouseDown; this catches them.
+		watching = pcall(clickWatcher.RegisterEvent, clickWatcher, "GLOBAL_MOUSE_DOWN")
+	end
+end
+
 -- A small lock toggle for a window's title bar, wired to ns.db[key]. The key icon is in full
 -- color while locked and faded while the window can be dragged.
 local lockButtons = {}

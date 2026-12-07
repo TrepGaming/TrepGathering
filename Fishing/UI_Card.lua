@@ -13,7 +13,6 @@ local LIST_ROWS = 6
 local card = CreateFrame("Frame", "TGFishCard", UIParent, "BackdropTemplate")
 card:SetSize(WIDTH, HEIGHT)
 card:SetFrameStrata("MEDIUM")
-card:SetToplevel(true)
 card:Hide()
 UI.Window(card)
 UI.Movable(card, "cardPos", "cardLocked")
@@ -489,6 +488,7 @@ card:SetScript("OnUpdate", function(_, dt)
 	end
 end)
 card:SetScript("OnShow", function() Card.Refresh() end)
+UI.Stackable(card)   -- after OnShow is set: the last HUD opened or clicked draws on top
 
 ns:Listen("TOGGLE_CARD", Card.Toggle)
 ns:Listen("POLE_EQUIPPED", function()
